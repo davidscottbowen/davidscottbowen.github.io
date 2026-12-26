@@ -1,1 +1,248 @@
-hello world
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>GTA Image Viewer</title>
+
+<style>
+
+body {
+    margin: 0;
+    background: #000;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+}
+
+.image-viewer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100vw;
+    height: 100vh;
+}
+
+#displayImage {
+    max-width: 85vw;
+    max-height: 90vh;
+    object-fit: contain;
+}
+
+.arrow {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255,255,255,0.15);
+    color: white;
+    border: none;
+    padding: 20px;
+    font-size: 35px;
+    cursor: pointer;
+    border-radius: 5px;
+    z-index: 10;
+}
+
+.arrow:hover {
+    background: rgba(255,255,255,0.35);
+}
+
+.previous {
+    left: 15px;
+}
+
+.next {
+    right: 15px;
+}
+
+#imageCounter {
+    position: fixed;
+    bottom: 15px;
+    width: 100%;
+    text-align: center;
+    font-size: 18px;
+}
+
+@media (max-width: 768px) {
+
+    .arrow {
+        padding: 10px;
+        font-size: 24px;
+    }
+
+    .previous {
+        left: 5px;
+    }
+
+    .next {
+        right: 5px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="image-viewer">
+
+    <button class="arrow previous" onclick="previousImage()">
+        &#10094;
+    </button>
+
+    <img id="displayImage" alt="" hidden>
+
+    <button class="arrow next" onclick="nextImage()">
+        &#10095;
+    </button>
+
+</div>
+
+<div id="imageCounter">Loading images...</div>
+
+<script>
+
+var images = [];
+var currentIndex = 0;
+
+async function loadImages() {
+
+    try {
+
+        var response = await fetch(
+            "https://api.github.com/repos/davidscottbowen/davidscottbowen.github.io/contents/gta_images",
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("GitHub API Error: " + response.status);
+        }
+
+        var files = await response.json();
+
+        images = files.filter(function(file) {
+
+            return file.type === "file" &&
+                /\.(jpg|jpeg|png|gif|webp|bmp|avif)$/i.test(file.name);
+
+        });
+
+        // Sort images by filename
+
+        images.sort(function(a, b) {
+
+            return a.name.localeCompare(b.name, undefined, {
+                numeric: true,
+                sensitivity: "base"
+            });
+
+        });
+
+        // Build image array
+
+        images = images.map(function(file) {
+
+            return "https://davidscottbowen.github.io/gta_images/" +
+                encodeURIComponent(file.name);
+
+        });
+
+        if (images.length > 0) {
+
+            currentIndex = 0;
+
+            showImage();
+
+        } else {
+
+            document.getElementById("imageCounter").textContent =
+                "No images found.";
+
+        }
+
+    } catch (error) {
+
+        document.getElementById("imageCounter").textContent =
+            error.message;
+
+        console.log(error);
+
+    }
+
+}
+
+function showImage() {
+
+    if (images.length === 0) {
+        return;
+    }
+
+    var image = document.getElementById("displayImage");
+
+    image.src = images[currentIndex];
+
+    image.hidden = false;
+
+    document.getElementById("imageCounter").textContent =
+        (currentIndex + 1) + " of " + images.length;
+
+}
+
+function nextImage() {
+
+    if (images.length === 0) {
+        return;
+    }
+
+    currentIndex++;
+
+    if (currentIndex >= images.length) {
+        currentIndex = 0;
+    }
+
+    showImage();
+
+}
+
+function previousImage() {
+
+    if (images.length === 0) {
+        return;
+    }
+
+    currentIndex--;
+
+    if (currentIndex < 0) {
+        currentIndex = images.length - 1;
+    }
+
+    showImage();
+
+}
+
+document.addEventListener("keydown", function(event) {
+
+    if (event.key === "ArrowRight") {
+        nextImage();
+    }
+
+    if (event.key === "ArrowLeft") {
+        previousImage();
+    }
+
+});
+
+// Automatically load the first image
+
+loadImages();
+
+</script>
+
+</body>
+</html>
